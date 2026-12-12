@@ -238,8 +238,8 @@ usleep 200000          # Para 200 milissegundos (0.2s)
   - **Causa Raiz**: O link PPPoE possui MTU física de **1492** bytes. Clientes LAN/Wi-Fi (smartphones, PCs, Macs) conectam por padrão com MTU **1500** (MSS 1460 em IPv4 e 1440 em IPv6). Em sites com tráfego massivo e CDN Dual-Stack como `Fast.com` (Akamai IPv6) e `Waveform.com` (Cloudflare IPv4), os servidores enviam segmentos TCP de tamanho máximo com a flag DF (*Don't Fragment*). Como o BRAS/provedor descarta pacotes > 1492 bytes e o IPv6 não permite fragmentação intermediária por roteadores, conexões entravam em *PMTUD Blackhole* e congelavam indefinidamente.
   - **Solução Homologada em 3 Camadas**:
     1. `/etc/firewall.user`: Injeção de clamping explícito no mangle:
-       - IPv4: `iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -m tcpmss --mss 1453:1536 -j TCPMSS --set-mss 1452`
-       - IPv6: `ip6tables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -m tcpmss --mss 1433:1536 -j TCPMSS --set-mss 1432`
+       - IPv4: regra idempotente com `-C` antes de `-A`, `--clamp-mss-to-pmtu` genérico em `FORWARD` e `--set-mss 1452` restrito a `-o pppoe-wan` (`--mss 1453:1536`).
+       - IPv6: regra idempotente com `-C` antes de `-A`, `--clamp-mss-to-pmtu` genérico em `FORWARD` e `--set-mss 1432` restrito a `-o pppoe-wan` (`--mss 1433:1536`).
     2. `/etc/config/dhcp`: Adicionar `option ra_mtu '1492'` e `list dhcp_option '26,1492'` nas seções `lan`, `guest` e `iot`, instruindo o `odhcpd` (IPv6 RA) e o `dnsmasq` (DHCPv4) a informarem nativamente aos dispositivos clientes que o MTU do caminho é 1492.
     3. `/etc/config/firewall`: Inclusão de `list network 'wan_6'` na zona `wan` para garantir que a interface virtual dinâmica de IPv6 criada sobre o PPPoE herde todas as políticas de MTU fix e encaminhamento.
 * **[AutoLearn - Limitação de Silício Qualcomm IPQ5332 (mlo_mbssid disabled) e Blindagem de Redes Adicionais]**:

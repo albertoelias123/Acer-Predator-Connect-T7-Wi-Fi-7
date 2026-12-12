@@ -42,8 +42,11 @@ done
 echo "16384" > /proc/net/skb_recycler/max_skbs 2>/dev/null || true
 echo 1 > /sys/sfe/ppe_rfs_feature 2>/dev/null || true
 echo 4 > /proc/sys/net/edma/rps_num_cores 2>/dev/null || true
-sysctl -w net.bridge.bridge-nf-call-iptables=0 2>/dev/null || true
-sysctl -w net.bridge.bridge-nf-call-ip6tables=0 2>/dev/null || true
+# Mantém hooks de bridge ativos para sincronismo do qca-nss-ecm com a interface MLO (mld0)
+if [ -d /sys/module/ecm ]; then
+    sysctl -w net.bridge.bridge-nf-call-iptables=1 >/dev/null 2>&1 || true
+    sysctl -w net.bridge.bridge-nf-call-ip6tables=1 >/dev/null 2>&1 || true
+fi
 
 # 6. Receive Packet Steering (RPS) quad-core em todas as interfaces de rede e Wi-Fi
 for q in /sys/class/net/*/queues/rx-*; do
